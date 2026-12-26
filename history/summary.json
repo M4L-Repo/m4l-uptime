@@ -4,17 +4,17 @@
     "url": "https://portal.momsforliberty.org/accounts/login/",
     "icon": "https://icons.duckduckgo.com/ip3/portal.momsforliberty.org.ico",
     "slug": "m4-l-portal",
-    "status": "up",
+    "status": "down",
     "uptime": "99.50%",
-    "uptimeDay": "100.00%",
-    "uptimeWeek": "100.00%",
+    "uptimeDay": "99.96%",
+    "uptimeWeek": "99.99%",
     "uptimeMonth": "100.00%",
     "uptimeYear": "98.91%",
-    "time": 1041,
-    "timeDay": 744,
-    "timeWeek": 891,
-    "timeMonth": 898,
-    "timeYear": 984,
+    "time": 1039,
+    "timeDay": 399,
+    "timeWeek": 787,
+    "timeMonth": 871,
+    "timeYear": 982,
     "dailyMinutesDown": {
       "2026-08-07": 101,
       "2026-08-06": 1440,
@@ -22,7 +22,8 @@
       "2026-10-21": 1358,
       "2026-10-27": 1000,
       "2026-11-24": 638,
-      "2026-11-25": 1111
+      "2026-11-25": 1111,
+      "2026-12-26": 1
     }
   },
   {
@@ -30,17 +31,17 @@
     "url": "https://momsforliberty.org/donate-now/",
     "icon": "https://icons.duckduckgo.com/ip3/momsforliberty.org.ico",
     "slug": "m4-l-wp",
-    "status": "up",
+    "status": "down",
     "uptime": "99.51%",
-    "uptimeDay": "100.00%",
+    "uptimeDay": "99.97%",
     "uptimeWeek": "100.00%",
     "uptimeMonth": "100.00%",
     "uptimeYear": "98.91%",
-    "time": 3766,
-    "timeDay": 5597,
-    "timeWeek": 5895,
-    "timeMonth": 5668,
-    "timeYear": 4028,
+    "time": 3762,
+    "timeDay": 2827,
+    "timeWeek": 5165,
+    "timeMonth": 5508,
+    "timeYear": 4018,
     "dailyMinutesDown": {
       "2026-08-07": 101,
       "2026-08-06": 1439,
@@ -48,7 +49,8 @@
       "2026-10-21": 1358,
       "2026-10-27": 1000,
       "2026-11-24": 637,
-      "2026-11-25": 1111
+      "2026-11-25": 1111,
+      "2026-12-26": 0
     }
   },
   {
@@ -56,17 +58,17 @@
     "url": "https://staging.momsforliberty.org",
     "icon": "https://icons.duckduckgo.com/ip3/staging.momsforliberty.org.ico",
     "slug": "m4-l-staging",
-    "status": "up",
+    "status": "down",
     "uptime": "99.51%",
-    "uptimeDay": "100.00%",
+    "uptimeDay": "99.99%",
     "uptimeWeek": "100.00%",
     "uptimeMonth": "100.00%",
     "uptimeYear": "98.91%",
     "time": 813,
-    "timeDay": 320,
-    "timeWeek": 650,
-    "timeMonth": 538,
-    "timeYear": 911,
+    "timeDay": 191,
+    "timeWeek": 576,
+    "timeMonth": 530,
+    "timeYear": 909,
     "dailyMinutesDown": {
       "2026-01-29": 17,
       "2026-08-07": 102,
@@ -75,7 +77,8 @@
       "2026-10-21": 1357,
       "2026-10-27": 1000,
       "2026-11-24": 636,
-      "2026-11-25": 1111
+      "2026-11-25": 1111,
+      "2026-12-26": 0
     }
   }
 ]
