@@ -9,6 +9,8 @@ sites:
     url: https://momsforliberty.org/donate-now/
   - name: M4L Staging
     url: https://staging.momsforliberty.org
+  - name: M4L Foundation
+    url: https://www.m4lfoundation.org/
 
 status-website:
   # Add your custom domain name, or remove the `cname` line if you don't have a domain

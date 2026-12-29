@@ -1,0 +1,170 @@
+# Keep Uptime CI running about every 5 minutes.
+#
+# GitHub's `schedule` trigger is best-effort and is heavily throttled on this
+# repository, so `.github/workflows/uptime.yml` often goes hours between runs.
+# This workflow stays alive on a runner, dispatches Uptime CI on a 5-minute
+# cadence, and hands off to a fresh copy of itself before the 6-hour job limit.
+#
+# Upptime's Update Template CI / Setup CI only rewrite their own generated
+# files (`uptime.yml`, `setup.yml`, `site.yml`, `graphs.yml`, `summary.yml`,
+# `response-time.yml`, `update-template.yml`, `updates.yml`). The updater
+# comment in upptime/uptime-monitor is "Remove our workflows (not all
+# workflows)". This file uses a name outside that set, so template updates
+# leave it in place. Do not rename it to one of those generated filenames.
+#
+# Turn off: disable "Uptime Keepalive" in the Actions tab, or delete this file
+# and cancel any in-progress keepalive run.
+
+name: Uptime Keepalive
+
+on:
+  schedule:
+    # Backup restart if the chain dies. Odd minute avoids the top-of-hour rush.
+    # GitHub may still delay or skip this; the in-job chain is the primary path.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  # contents:write is required only for the repository_dispatch fallback.
+  contents: write
+
+# Only one keepalive may run. cancel-in-progress stays false so a successor
+# (or the hourly backup) waits instead of killing the current loop. GitHub
+# keeps at most one pending run in the group, so hourly ticks and handoff
+# dispatches cannot pile up. The waiting run starts as soon as the current
+# job exits.
+concurrency:
+  group: uptime-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    name: Dispatch Uptime CI every 5 minutes
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      CHECK_INTERVAL_SECONDS: "300"
+      HANDOFF_AFTER_SECONDS: "20700" # 5h 45m
+      HARD_STOP_SECONDS: "21300" # 5h 55m
+    steps:
+      - name: Loop, dispatch, and hand off
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          log() { printf '%s %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$*"; }
+
+          dispatch_workflow() {
+            local workflow="$1"
+            if gh workflow run "$workflow" --repo "$GH_REPO" --ref "$DEFAULT_BRANCH"; then
+              log "Dispatched ${workflow} via workflow_dispatch"
+              return 0
+            fi
+            log "workflow_dispatch failed for ${workflow}"
+            return 1
+          }
+
+          dispatch_uptime() {
+            if dispatch_workflow "uptime.yml"; then
+              return 0
+            fi
+            log "Falling back to repository_dispatch type=uptime"
+            if gh api --method POST "repos/${GH_REPO}/dispatches" -f event_type=uptime >/dev/null; then
+              log "Dispatched Uptime CI via repository_dispatch"
+              return 0
+            fi
+            log "Uptime CI dispatch failed; continuing the loop"
+            return 1
+          }
+
+          uptime_already_queued() {
+            local queued
+            queued="$(gh run list --repo "$GH_REPO" --workflow uptime.yml --limit 20 \
+              --json status --jq '[.[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length')" || {
+              log "Could not list Uptime CI runs; will still try to dispatch"
+              return 1
+            }
+            [[ "${queued}" =~ ^[0-9]+$ ]] && (( queued > 0 ))
+          }
+
+          successor_visible() {
+            local others
+            others="$(gh run list --repo "$GH_REPO" --workflow uptime-keepalive.yml --limit 20 \
+              --json databaseId,status --jq --arg self "$GITHUB_RUN_ID" \
+              '[.[] | select((.databaseId | tostring) != $self) | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested" or .status == "in_progress")] | length')" || return 1
+            [[ "${others}" =~ ^[0-9]+$ ]] && (( others > 0 ))
+          }
+
+          try_handoff() {
+            log "Attempting keepalive handoff before the 6-hour job limit"
+            if ! dispatch_workflow "uptime-keepalive.yml"; then
+              log "Handoff dispatch failed; keeping this loop alive"
+              return 1
+            fi
+            local i
+            for i in 1 2 3 4 5 6; do
+              if successor_visible; then
+                log "Successor keepalive is queued or running; exiting this job"
+                return 0
+              fi
+              sleep 5
+            done
+            log "Handoff was accepted; exiting so the successor can start"
+            return 0
+          }
+
+          start_epoch="$(date +%s)"
+          next_check_epoch="$start_epoch"
+          log "Keepalive started on ${DEFAULT_BRANCH}; run ${GITHUB_RUN_ID}"
+
+          while true; do
+            now_epoch="$(date +%s)"
+            elapsed="$((now_epoch - start_epoch))"
+
+            if (( elapsed >= HARD_STOP_SECONDS )); then
+              log "Reached hard stop at ${elapsed}s"
+              try_handoff || log "Final handoff failed; hourly backup or a manual run must restart the chain"
+              exit 0
+            fi
+
+            if (( elapsed >= HANDOFF_AFTER_SECONDS )); then
+              if try_handoff; then
+                exit 0
+              fi
+            fi
+
+            if (( now_epoch >= next_check_epoch )); then
+              if uptime_already_queued; then
+                log "Uptime CI already has a queued run; skipping dispatch to keep the queue bounded"
+              else
+                dispatch_uptime || true
+              fi
+              next_check_epoch="$((next_check_epoch + CHECK_INTERVAL_SECONDS))"
+              now_epoch="$(date +%s)"
+              if (( next_check_epoch <= now_epoch )); then
+                next_check_epoch="$((now_epoch + CHECK_INTERVAL_SECONDS))"
+              fi
+            fi
+
+            sleep_for="$((next_check_epoch - $(date +%s)))"
+            remaining_until_handoff="$((HANDOFF_AFTER_SECONDS - ($(date +%s) - start_epoch)))"
+            if (( remaining_until_handoff > 0 && sleep_for > remaining_until_handoff )); then
+              sleep_for="$remaining_until_handoff"
+            fi
+            remaining_until_stop="$((HARD_STOP_SECONDS - ($(date +%s) - start_epoch)))"
+            if (( remaining_until_stop <= 0 )); then
+              continue
+            fi
+            if (( sleep_for > remaining_until_stop )); then
+              sleep_for="$remaining_until_stop"
+            fi
+            if (( sleep_for > 0 )); then
+              log "Sleeping ${sleep_for}s"
+              sleep "$sleep_for"
+            fi
+          done
