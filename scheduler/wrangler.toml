@@ -1,0 +1,14 @@
+name = "m4l-uptime-scheduler"
+main = "src/index.js"
+compatibility_date = "2026-12-29"
+account_id = "c5e5fd200d6867b6bb493851b3fdb86d"
+workers_dev = false
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
+
+  [observability.logs]
+  enabled = true
