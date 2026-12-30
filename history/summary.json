@@ -80,5 +80,23 @@
       "2026-11-25": 1111,
       "2026-12-26": 256
     }
+  },
+  {
+    "name": "M4L Foundation",
+    "url": "https://www.m4lfoundation.org/",
+    "icon": "https://icons.duckduckgo.com/ip3/www.m4lfoundation.org.ico",
+    "slug": "m4-l-foundation",
+    "status": "up",
+    "uptime": "100.00%",
+    "uptimeDay": "100.00%",
+    "uptimeWeek": "100.00%",
+    "uptimeMonth": "100.00%",
+    "uptimeYear": "100.00%",
+    "time": 0,
+    "timeDay": 0,
+    "timeWeek": 0,
+    "timeMonth": 0,
+    "timeYear": 0,
+    "dailyMinutesDown": {}
   }
 ]
